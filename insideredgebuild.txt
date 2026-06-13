@@ -1,0 +1,114 @@
+Confirm the app runs in the browser and all 7 pages are navigable before touching anything else. If there are errors fix them first.
+
+What already exists — do not rebuild any of this
+
+Full app shell — sidebar, topbar, Axiom bot rail (3-column layout)
+All 7 routes — Dashboard, Watchlist, Crypto, Trade Planner, Journal, Alerts, Intelligence
+All Zustand stores — market, portfolio, bot, watchlist, journal, alert, crypto
+All TypeScript types — market, portfolio, bot, trade, alert, crypto
+CoinGecko integration — live, working, auto-refreshes every 60s on Crypto page
+Axiom bot UI — panel, messages, input, chips, context bar (input disabled until Claude key wired)
+Watchlist page — add ticker input, snapshot fallback, table with badges and sparklines
+Trade Planner — position sizer, bot output card, save to journal
+Journal — stats bar, weekly P&L bars, filters, expandable rows, slide-in add form
+Alerts — add form, active list with toggles, alert history
+Intelligence — Claude-powered cards, pin logic, session filters, refresh button, error state until API key wired
+
+
+Tech Stack
+
+Framework: React + TypeScript + Tailwind CSS (Vite)
+State: Zustand
+Routing: React Router v6
+Crypto data: CoinGecko REST (live and working)
+Market data: Polygon.io (stubbed — needs real implementation)
+AI: Anthropic Claude API claude-sonnet-4-20250514 (stubbed — needs real implementation)
+Desktop target: Tauri (not yet added — add it in Step 5)
+Local DB: SQLite via Tauri (not yet added — add it in Step 6)
+
+
+Current stub files — these need real implementations
+src/lib/api/claude.ts
+Currently throws or returns nothing. Replace with:
+
+Streaming chat via ReadableStream to https://api.anthropic.com/v1/messages
+Model: claude-sonnet-4-20250514, max_tokens: 1000
+Full AXIOM_SYSTEM_PROMPT from src/lib/constants/bot.ts injected as system message with all context variables interpolated from botStore.currentContext
+Chunk by chunk updates to botStore for typewriter streaming effect in bot panel
+Separate non-streaming call for Intelligence page — expects JSON array response
+API key read from localStorage.getItem('anthropic_key') for now (moved to Tauri secure config in Step 6)
+Once wired remove the disabled state from bot input
+
+src/lib/api/polygon.ts
+Currently returns rejected promises. Replace with:
+
+getTickerSnapshot(symbol: string): Promise<TickerData> — REST call to https://api.polygon.io/v2/snapshot/locale/us/markets/stocks/tickers/{symbol}
+connectWebSocket(symbols: string[], onTick: (data: TickerData) => void): void — connects to wss://socket.polygon.io/stocks, authenticates with key, subscribes to T.* trade events, normalizes to TickerData, calls onTick on each event
+getEarningsCalendar(symbols: string[]): Promise<EarningsEvent[]> — REST /v3/reference/dividends
+API key read from localStorage.getItem('polygon_key') for now
+
+src/lib/api/tauri.ts
+Currently uses localStorage shim. Keep using localStorage for now — this gets replaced with real invoke() calls in Step 6 when Tauri is added.
+
+Build Order
+Complete and verify each step before moving to the next. When I say "next" move to the next step automatically without me re-explaining.
+Step 1 — Verify project runs clean
+Run npm install && npm run dev. Fix any TypeScript errors, missing dependencies, or broken imports. All 7 pages must be navigable with no console errors before proceeding.
+Step 2 — Settings page
+Build src/features/settings/SettingsPage.tsx. Fields:
+
+Anthropic API key (masked input) — saves to localStorage.setItem('anthropic_key', value)
+Polygon API key (masked input) — saves to localStorage.setItem('polygon_key', value)
+Account size (number input) — saves to localStorage
+Trading style selector (Day / Swing / Position)
+Risk tolerance slider (1–10)
+Save button with success confirmation
+Add Settings to the bottom of the sidebar with a gear icon. Route: /settings.
+
+Step 3 — Wire Claude API
+Replace src/lib/api/claude.ts stub with real streaming implementation. Test by opening the bot panel and sending a message — Axiom should respond with streaming text. Then test the Intelligence page — it should generate and display insight cards.
+Step 4 — Wire Polygon API
+Replace src/lib/api/polygon.ts stub with real REST + WebSocket implementation. Test by adding a stock ticker to the Watchlist — it should show a live price. Dashboard Top Movers should populate once watchlist has tickers.
+Step 5 — Add Tauri
+Initialize Tauri inside the existing project:
+bashnpm install @tauri-apps/cli @tauri-apps/api
+npx tauri init
+Configure src-tauri/tauri.conf.json for the app. Run npm run tauri dev — the app should open as a native desktop window with full functionality.
+Step 6 — SQLite backend
+Build the Rust backend:
+
+src-tauri/src/db.rs — SQLite setup with rusqlite
+src-tauri/migrations/001_initial.sql — schema for trades, alerts, chat_messages, watchlist, config tables
+src-tauri/src/commands.rs — all Tauri commands: get_trades, save_trade, update_trade, get_alerts, save_alert, delete_alert, toggle_alert, get_chat_history, save_chat_message, get_watchlist, save_watchlist, get_config, set_config
+src-tauri/src/state.rs — app state struct with DB connection
+Register all commands in src-tauri/src/main.rs
+
+Step 7 — Replace localStorage with Tauri invoke
+Replace src/lib/api/tauri.ts localStorage shim with real invoke() calls to the commands built in Step 6. Move API keys from localStorage to set_config / get_config Tauri commands. Update Settings page to use Tauri commands instead of localStorage.
+Step 8 — End to end test
+Test every feature with live data:
+
+Axiom chat streaming in bot panel
+Intelligence cards generating
+Watchlist live prices via Polygon WebSocket
+Dashboard Top Movers populating
+Trade Planner risk flag triggering on earnings proximity
+Journal saving and loading trades from SQLite
+Alerts saving and loading from SQLite
+Settings saving API keys securely via Tauri
+
+Step 9 — Build and package
+bashnpm run tauri build
+Produce installers for the current platform. Fix any build errors. Confirm the packaged app runs without a dev server.
+
+Rules
+
+Show complete file contents always — never truncate with // ... rest of file
+One step at a time — complete and verify before moving on
+Flag any missing dependency or config before writing code
+Never remove or restructure existing working code — only add to or replace stubs
+After each step give me the exact command or action to verify it worked
+When I say "next" proceed to the next step automatically
+
+
+Start now with Step 1. Run the project and report exactly what you see.

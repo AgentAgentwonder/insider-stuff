@@ -1,0 +1,75 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* InsiderEdge — Cyber-stealth terminal design system */
+
+:root {
+  --bg: #05070A;
+  --surface: #0F1218;
+  --surface-hover: #161B22;
+  --border: #1E232D;
+  --accent: #00F5FF;
+  --success: #00E676;
+  --danger: #FF3D00;
+  --muted: #8B949E;
+  --foreground: #E6EDF3;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-muted: var(--muted);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--bg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--foreground);
+  --color-secondary: var(--surface-hover);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted);
+  --color-accent-foreground: var(--bg);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--foreground);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html, body { background: var(--bg); color: var(--foreground); font-family: var(--font-sans); }
+}
+
+@utility terminal-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.terminal-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+.terminal-scrollbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.terminal-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+@utility glow-accent {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent),
+              0 0 24px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
